@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
+      "source": "/api/v1/:path*",
+      "destination": "https://explainable-ai-based-dss-for-e-commerce.onrender.com/api/v1/:path*"
+    },
+    {
       "source": "/api/:path*",
-      "destination": "https://explainable-ai-based-dss-for-e-commerce.onrender.com/api/:path*"
+      "destination": "https://explainable-ai-auth-server.onrender.com/api/:path*"
     }
   ]
 }
