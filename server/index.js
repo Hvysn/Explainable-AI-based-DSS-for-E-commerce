@@ -20,6 +20,7 @@ const rateLimit = require('express-rate-limit');
 const config = require('./config');
 const store = require('./store');
 const auth = require('./auth');
+const { seedDevUsers } = require('./seed-dev');
 const {
   validate,
   step1Schema,
@@ -292,6 +293,9 @@ app.use((err, req, res, _next) => {
 
 async function start() {
   await store.seedAdminIfNeeded();
+  if (!config.isProd) {
+    await seedDevUsers();
+  }
   app.listen(config.port, () => {
     console.log(`JHJ DSS auth gateway listening on http://localhost:${config.port}`);
     console.log(`CORS origins: ${config.corsOrigins.join(', ')}`);

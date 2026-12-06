@@ -6,7 +6,10 @@ actionable risk explanations for warehouse packing supervisors.
 
 import os
 import json
-import joblib
+try:
+    import joblib
+except ImportError:
+    joblib = None
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, List
@@ -29,7 +32,7 @@ class ReturnExplainer:
         self._load_assets()
 
     def _load_assets(self):
-        if os.path.exists(self.model_path) and os.path.exists(self.explainer_path):
+        if joblib is not None and os.path.exists(self.model_path) and os.path.exists(self.explainer_path):
             self.model = joblib.load(self.model_path)
             self.explainer = joblib.load(self.explainer_path)
             with open(self.meta_path, "r") as f:

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "check": "node --check index.js && node --check config.js && node --check store.js && node --check auth.js && node --check validation.js"
+    "seed:dev": "node seed-dev.js",
+    "check": "node --check index.js && node --check config.js && node --check store.js && node --check auth.js && node --check validation.js && node --check seed-dev.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

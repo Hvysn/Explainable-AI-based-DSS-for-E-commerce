@@ -8,8 +8,14 @@ import os
 import re
 from typing import List, Dict, Any
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+try:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+    _HAS_SKLEARN = True
+except ImportError:
+    TfidfVectorizer = None
+    cosine_similarity = None
+    _HAS_SKLEARN = False
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KB_DIR = os.path.join(BASE_DIR, "data", "knowledge_base")
@@ -19,10 +25,14 @@ class WarehouseRAGEngine:
     def __init__(self, kb_dir: str = KB_DIR):
         self.kb_dir = kb_dir
         self.chunks: List[Dict[str, Any]] = []
-        self.vectorizer = TfidfVectorizer(
-            ngram_range=(1, 2),
-            stop_words='english',
-            token_pattern=r'(?u)\b\w+\b'
+        self.vectorizer = (
+            TfidfVectorizer(
+                ngram_range=(1, 2),
+                stop_words='english',
+                token_pattern=r'(?u)\b\w+\b'
+            )
+            if _HAS_SKLEARN
+            else None
         )
         self.tfidf_matrix = None
         self._load_and_index_documents()
@@ -68,7 +78,7 @@ class WarehouseRAGEngine:
                     self.chunks.append(chunk_entry)
                     documents.append(clean_sec)
 
-        if documents:
+        if documents and self.vectorizer is not None:
             self.tfidf_matrix = self.vectorizer.fit_transform(documents)
 
     def search(self, query: str, top_k: int = 2) -> List[Dict[str, Any]]:
@@ -76,11 +86,22 @@ class WarehouseRAGEngine:
         Performs semantic vector search over the warehouse knowledge base.
         Returns top-K relevant SOP chunks with similarity scores and citations.
         """
-        if not self.chunks or self.tfidf_matrix is None:
+        if not self.chunks:
             return []
 
-        query_vec = self.vectorizer.transform([query])
-        similarities = cosine_similarity(query_vec, self.tfidf_matrix)[0]
+        if self.vectorizer is not None and self.tfidf_matrix is not None:
+            query_vec = self.vectorizer.transform([query])
+            similarities = cosine_similarity(query_vec, self.tfidf_matrix)[0]
+        else:
+            q_tokens = set(re.findall(r'\w+', query.lower()))
+            if not q_tokens:
+                return []
+            scores = []
+            for chunk in self.chunks:
+                c_tokens = set(re.findall(r'\w+', chunk["text"].lower()))
+                denom = (len(q_tokens) * len(c_tokens)) ** 0.5
+                scores.append(len(q_tokens & c_tokens) / denom if denom else 0.0)
+            similarities = np.array(scores, dtype=float)
 
         top_indices = np.argsort(similarities)[::-1][:top_k]
         results = []
